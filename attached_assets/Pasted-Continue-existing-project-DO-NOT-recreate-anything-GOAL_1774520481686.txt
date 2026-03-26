@@ -1,0 +1,137 @@
+Continue existing project. DO NOT recreate anything.
+
+========================
+GOAL
+====
+
+Upgrade Ajuan model to professional notary workflow system with:
+
+* document type
+* deadline
+* financial value
+* validation tracking
+* pickup tracking
+
+========================
+STEP 1: UPDATE DATABASE
+=======================
+
+Open prisma/schema.prisma
+
+---
+
+## UPDATE MODEL: Ajuan
+
+Add fields:
+
+jenis_akta        String
+nomor_akta        String?
+deadline          DateTime?
+nilai_transaksi   Float?
+
+validated_at      DateTime?
+validated_by      String?
+validation_note   String?
+
+is_picked_up      Boolean @default(false)
+picked_up_at      DateTime?
+picked_up_by      String?
+pickup_proof_url  String?
+
+IMPORTANT:
+
+* DO NOT remove existing fields
+* DO NOT change existing relations
+* keep status enum as is
+
+========================
+STEP 2: PRISMA
+==============
+
+Run:
+
+npx prisma generate
+npx prisma db push
+
+========================
+STEP 3: UPDATE CREATE AJUAN API
+===============================
+
+File:
+/api/ajuan/create
+
+Add input:
+
+* jenis_akta (required)
+* deadline (optional)
+* nilai_transaksi (optional)
+
+When saving:
+
+* generate kode_ajuan
+* hash NIK (if exists)
+* set status = PENGAJUAN_DIBUAT
+
+========================
+STEP 4: VALIDATION FEATURE
+==========================
+
+Create API:
+
+POST /api/ajuan/validate
+
+INPUT:
+
+* ajuanId
+* note (optional)
+
+LOGIC:
+
+* check permission: "ajuan:update"
+* update:
+  validated_at = now
+  validated_by = current user
+  validation_note = note
+  status = VERIFIKASI_DOKUMEN
+
+========================
+STEP 5: PICKUP FEATURE
+======================
+
+Create API:
+
+POST /api/ajuan/pickup
+
+INPUT:
+
+* ajuanId
+* picked_up_by
+* photo (file upload or url)
+
+LOGIC:
+
+* set:
+  is_picked_up = true
+  picked_up_at = now
+  picked_up_by = input
+  pickup_proof_url = uploaded file
+
+* update status = SELESAI_ARSIP
+
+========================
+STEP 6: UPDATE UI FORM (CREATE AJUAN)
+=====================================
+
+Add fields:
+
+* Jenis Akta (dropdown or text)
+* Deadline (date picker)
+* Nilai Transaksi (number)
+
+========================
+STEP 7: AJUAN DETAIL PAGE
+=========================
+
+Create:
+
+/app/dashboa

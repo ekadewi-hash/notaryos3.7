@@ -1,0 +1,231 @@
+You are a senior Next.js + Prisma + SaaS architect.
+
+Continue building the existing Next.js App Router project (already running on Replit). DO NOT recreate the project. ONLY extend it.
+
+========================
+GOAL (STEP 2)
+=============
+
+Implement a FULL AUTH SYSTEM + NOTARY REGISTRATION + SUBSCRIPTION PLAN SYSTEM (SaaS-ready, anti-error).
+
+========================
+CRITICAL RULES (ANTI ERROR)
+===========================
+
+* DO NOT modify next.config.mjs unless absolutely required
+* DO NOT change existing working scripts
+* DO NOT break current running app
+* Use App Router only (no pages router)
+* All imports MUST be relative (NO alias like "@/")
+* Ensure all new files are actually created
+* Avoid any module not found errors
+* All server logic must use server actions or route handlers
+
+========================
+DATABASE (PRISMA)
+=================
+
+Update prisma/schema.prisma with:
+
+model Tenant {
+id        String   @id @default(cuid())
+name      String
+email     String   @unique
+password  String
+plan      Plan     @default(FREE)
+staffLimit Int
+createdAt DateTime @default(now())
+users     User[]
+}
+
+model User {
+id        String   @id @default(cuid())
+tenantId  String
+name      String
+email     String
+role      Role     @default(STAFF)
+createdAt DateTime @default(now())
+
+tenant Tenant @relation(fields: [tenantId], references: [id])
+}
+
+enum Role {
+SUPER_ADMIN
+NOTARIS
+STAFF
+CLIENT
+}
+
+enum Plan {
+FREE
+BASIC
+PRO
+BUSINESS
+ENTERPRISE
+}
+
+========================
+PLAN SYSTEM (IMPORTANT)
+=======================
+
+Implement pricing logic in code (NOT DB hardcoded):
+
+FREE:
+
+* maxStaff: 1
+* maxTransactions: 5
+
+BASIC (190000):
+
+* maxStaff: 3
+
+PRO (290000):
+
+* maxStaff: 6
+
+BUSINESS (390000):
+
+* maxStaff: 10
+
+ENTERPRISE (490000):
+
+* maxStaff: 20
+
+Create:
+lib/plan.ts
+
+export const PLAN_CONFIG = {
+FREE: { maxStaff: 1, maxTransactions: 5 },
+BASIC: { maxStaff: 3 },
+PRO: { maxStaff: 6 },
+BUSINESS: { maxStaff: 10 },
+ENTERPRISE: { maxStaff: 20 }
+}
+
+========================
+AUTH SYSTEM
+===========
+
+Create SIMPLE auth (NO next-auth):
+
+lib/auth.ts:
+
+* hash password (bcrypt)
+* compare password
+
+Create login + register logic using server actions.
+
+========================
+ROUTES (APP ROUTER)
+===================
+
+Create:
+
+app/login/page.tsx
+app/register/page.tsx
+
+========================
+REGISTER PAGE (IMPORTANT)
+=========================
+
+* ONLY for NOTARIS
+* Fields:
+
+  * nama kantor
+  * email
+  * password
+  * pilih paket (FREE default)
+
+On submit:
+
+* create Tenant
+* set role NOTARIS
+* set staffLimit from PLAN_CONFIG
+
+========================
+LOGIN PAGE
+==========
+
+* email + password
+* redirect to /dashboard
+
+========================
+MIDDLEWARE
+==========
+
+Create middleware.ts:
+
+* if not logged in → redirect to /login
+* allow /login and /register
+
+========================
+DASHBOARD
+=========
+
+Create:
+
+app/dashboard/page.tsx
+
+Display:
+
+* nama tenant
+* plan aktif
+* staff limit
+* jumlah user saat ini
+
+========================
+SUPER ADMIN (IMPORTANT)
+=======================
+
+Prepare structure ONLY (no UI complex yet):
+
+* SUPER_ADMIN can change:
+
+  * plan pricing
+  * feature limits
+
+Create placeholder:
+app/admin/page.tsx
+
+========================
+PRISMA
+======
+
+After schema update:
+
+* generate prisma client
+* DO NOT run migrate if environment not ready
+* ensure app does not crash if DB empty
+
+========================
+UI
+==
+
+Simple Tailwind only:
+
+* clean
+* centered form
+* no external UI libraries
+
+========================
+SUCCESS CRITERIA
+================
+
+* App still runs without crash
+* /login works
+* /register works
+* tenant created
+* dashboard shows data
+* NO module error
+* NO blank page
+* NO port error
+
+========================
+FINAL INSTRUCTION
+=================
+
+After finishing:
+
+* show file structure changes
+* confirm no errors
+* DO NOT refactor unrelated code

@@ -1,0 +1,130 @@
+Continue existing project. DO NOT recreate anything.
+
+========================
+GOAL
+====
+
+Add Staff Position system to User model for better role management.
+
+========================
+STEP 1: UPDATE DATABASE
+=======================
+
+Open prisma/schema.prisma
+
+---
+
+## ADD ENUM
+
+enum StaffPosition {
+ADMIN
+LEGAL_STAFF
+NOTARIS_ASSISTANT
+FINANCE
+CUSTOMER_SERVICE
+}
+
+---
+
+## UPDATE USER MODEL
+
+Add new optional fields:
+
+position   StaffPosition?
+phone      String?
+isActive   Boolean @default(true)
+
+IMPORTANT:
+
+* DO NOT remove any existing fields
+* DO NOT change role enum
+* keep all existing data safe
+
+========================
+STEP 2: PRISMA COMMAND
+======================
+
+Run:
+
+npx prisma generate
+npx prisma db push
+
+========================
+STEP 3: UPDATE STAFF CREATION
+=============================
+
+Update API:
+
+POST /api/staff/create
+
+Add input:
+
+* position (required)
+
+When creating user:
+
+* save position field
+
+========================
+STEP 4: UPDATE UI FORM
+======================
+
+File:
+/app/dashboard/staff/page.tsx
+
+Update form:
+
+Add dropdown:
+
+Label:
+"Jabatan"
+
+Options:
+
+* ADMIN
+* LEGAL_STAFF
+* NOTARIS_ASSISTANT
+* FINANCE
+* CUSTOMER_SERVICE
+
+Send selected value to API
+
+========================
+STEP 5: UPDATE TABLE VIEW
+=========================
+
+Add column:
+
+"Jabatan"
+
+Display position for each staff
+
+========================
+STEP 6: OPTIONAL UX (GOOD PRACTICE)
+===================================
+
+Display nicer label:
+
+ADMIN → Admin
+LEGAL_STAFF → Legal Staff
+NOTARIS_ASSISTANT → Asisten Notaris
+FINANCE → Keuangan
+CUSTOMER_SERVICE → Customer Service
+
+========================
+RULES
+=====
+
+* DO NOT break existing staff system
+* DO NOT remove fields
+* KEEP backward compatibility
+* position is optional for old data
+
+========================
+OUTPUT
+======
+
+* show updated User model
+* show enum StaffPosition
+* show updated staff form UI
+* confirm prisma success

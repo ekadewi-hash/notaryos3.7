@@ -1,0 +1,235 @@
+Continue existing project. DO NOT recreate anything.
+
+========================
+GOAL
+====
+
+Implement Document Management System:
+
+* upload file
+* store in Supabase Storage
+* save metadata in database
+* display documents per Ajuan
+
+========================
+STEP 1: UPDATE DATABASE
+=======================
+
+Open prisma/schema.prisma
+
+---
+
+## ADD ENUM
+
+enum DocumentType {
+KTP
+KK
+NPWP
+DRAFT_AKTA
+FINAL_AKTA
+PHOTO
+BUKTI
+LAINNYA
+}
+
+---
+
+## ADD MODEL
+
+model Document {
+id           String   @id @default(cuid())
+tenant_id    String
+ajuan_id     String
+
+name         String
+type         DocumentType
+file_url     String
+
+uploaded_by  String
+createdAt    DateTime @default(now())
+}
+
+---
+
+## PRISMA
+
+Run:
+
+npx prisma generate
+npx prisma db push
+
+========================
+STEP 2: SETUP SUPABASE STORAGE
+==============================
+
+1. Go to Supabase dashboard
+2. Create bucket:
+
+name: documents
+public: true
+
+3. Add env:
+
+SUPABASE_URL=your_url
+SUPABASE_ANON_KEY=your_key
+
+========================
+STEP 3: CREATE UPLOAD HELPER
+============================
+
+Create:
+
+/lib/storage.ts
+
+Add:
+
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+process.env.SUPABASE_URL!,
+process.env.SUPABASE_ANON_KEY!
+);
+
+export async function uploadFile(file, path) {
+const { data, error } = await supabase.storage
+.from("documents")
+.upload(path, file);
+
+if (error) throw error;
+
+const { data: publicUrl } = supabase
+.storage
+.from("documents")
+.getPublicUrl(path);
+
+return publicUrl.publicUrl;
+}
+
+========================
+STEP 4: CREATE API UPLOAD
+=========================
+
+Create:
+
+/app/api/document/upload/route.ts
+
+POST:
+
+* accept FormData:
+
+  * file
+  * type
+  * ajuanId
+
+LOGIC:
+
+1. get session user
+
+2. check permission: ajuan:create OR ajuan:update
+
+3. generate path:
+
+documents/{ajuanId}/{timestamp}-{filename}
+
+4. upload to supabase
+
+5. save to DB:
+
+Document.create({
+tenant_id,
+ajuan_id,
+name,
+type,
+file_url,
+uploaded_by
+})
+
+6. return success
+
+========================
+STEP 5: GET DOCUMENT LIST
+=========================
+
+Create:
+
+/app/api/document/list/route.ts
+
+GET:
+
+query: ajuanId
+
+Return all documents by ajuan_id
+
+========================
+STEP 6: UPDATE AJUAN DETAIL UI
+==============================
+
+File:
+/app/dashboard/ajuan/[id]/page.tsx
+
+---
+
+## ADD SECTION:
+
+"Dokumen"
+
+---
+
+## FEATURES:
+
+1. Upload form:
+
+* select type (dropdown)
+* file input
+* button: Upload
+
+---
+
+2. List dokumen:
+
+Show:
+
+* name
+* type
+* createdAt
+* button: View (open file_url)
+
+========================
+STEP 7: UX IMPROVEMENT
+======================
+
+Add:
+
+* loading indicator
+
+* success message:
+  "Dokumen berhasil diupload"
+
+* error message
+
+========================
+STEP 8: SECURITY
+================
+
+* validate tenant_id
+* only allow access to own ajuan
+* check permission
+
+========================
+RULES
+=====
+
+* DO NOT break existing system
+* DO NOT store file in local server
+* MUST use Supabase Storage
+* KEEP code clean
+
+========================
+OUTPUT
+======
+
+* show Document model
+* show upload API
+* show storage helper
+* show UI snippet
+* confirm upload works
